@@ -1,0 +1,20 @@
+# Docker Engine running natively inside WSL: also publish on the Docker bridge address, because
+# containers reach host.docker.internal there while the browser reaches the loopback publications.
+#
+#   docker compose -f compose.yml -f compose.dev.yml -f compose.wsl.yml up -d
+#
+# Ports are lists, so these entries are added to the loopback ones from compose.dev.yml.
+# 172.17.0.1 is the default bridge gateway (`docker network inspect bridge`).
+services:
+  postgres:
+    ports: ["172.17.0.1:${POSTGRES_HOST_PORT}:5432"]
+  zitadel:
+    ports: ["172.17.0.1:${ZITADEL_EXTERNAL_PORT}:8080"]
+  zitadel-login:
+    ports: ["172.17.0.1:${ZITADEL_LOGIN_HOST_PORT}:3000"]
+  seaweedfs:
+    ports: ["172.17.0.1:8333:8333", "172.17.0.1:8888:8888"]
+  rabbitmq:
+    ports: ["172.17.0.1:5672:5672"]
+  jaeger:
+    ports: ["172.17.0.1:4317:4317", "172.17.0.1:4318:4318"]

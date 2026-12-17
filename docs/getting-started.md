@@ -27,6 +27,20 @@ publish elsewhere):
 A consumer reaches them at `host.docker.internal:<port>`, the same address the
 browser and the host use, so no shared Docker network is needed in development.
 
+### Docker Engine inside WSL
+
+Containers reach `host.docker.internal` on the Docker bridge address, so add the
+WSL overlay, which also publishes the ports on `172.17.0.1`, and map
+`host.docker.internal` to `127.0.0.1` in the Windows hosts file for the
+browser:
+
+```sh
+docker compose -f compose.yml -f compose.dev.yml -f compose.wsl.yml up -d
+```
+
+The Musify Deploy repository's `musify up` starts this stack itself with the
+overlay when the file exists.
+
 ## Production
 
 ```sh
