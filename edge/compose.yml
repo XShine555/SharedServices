@@ -47,8 +47,12 @@ services:
       # Only these are substituted: nginx's own $variables stay untouched.
       NGINX_ENVSUBST_FILTER: ^(ZITADEL_EXTERNAL_DOMAIN|S3_EXTERNAL_DOMAIN|EDGE_CERT_NAME)$$
     ports:
-      - "80:80"
-      - "443:443"
+      # IPv4 only, on purpose. infra-net has no IPv6, so Docker would relay an
+      # IPv6 client from its own gateway address: a private one, which
+      # snippets/admin-allow.conf lets into the administration routes, and the
+      # same for everybody in the per-client rate limits. See docs/edge.md.
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
     volumes:
       - ./templates:/etc/nginx/templates:ro
       - ./vhosts.d:/etc/nginx/vhosts.d:ro

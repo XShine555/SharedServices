@@ -36,6 +36,15 @@ before using the console in production. A vhost in `vhosts.d/` can include the
 same snippet to protect its own admin routes. Sign-in endpoints are rate
 limited.
 
+## IPv4 only
+
+The edge publishes its ports only on IPv4, so do not create `AAAA` records for
+its hostnames. `infra-net` has no IPv6: a request arriving over IPv6 would
+reach nginx with the address of Docker's gateway, which is private and
+therefore allowed to administer. Serving IPv6 needs `enable_ipv6: true` on
+`infra-net` first, which means recreating the network with every container on
+it, and then a check from outside, over IPv6, that `/ui/console` answers 403.
+
 ## First certificate
 
 nginx refuses to start while a certificate listed in a vhost does not exist,
