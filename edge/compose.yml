@@ -30,7 +30,7 @@ networks:
 
 services:
   nginx:
-    image: nginx:1.27-alpine
+    image: nginx:1.30.9-alpine
     container_name: edge-nginx
     # The subshell reloads nginx every 6h so renewed certificates get picked up.
     # The entrypoint script is what renders templates/, so it has to run.
