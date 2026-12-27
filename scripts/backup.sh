@@ -21,6 +21,9 @@ user=$(docker exec infra-postgres printenv POSTGRES_USER)
 docker exec infra-postgres pg_dumpall -U "$user" | gzip >"$target/postgres.sql.gz"
 [ -s "$target/postgres.sql.gz" ] || { echo "empty postgres dump" >&2; exit 1; }
 
+# Already on this host, so a backup downloads nothing.
+tar_image=$(docker inspect -f '{{.Config.Image}}' infra-postgres)
+
 volume_of() {
   docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$2\"}}{{.Name}}{{end}}{{end}}" "$1"
 }
@@ -28,7 +31,7 @@ volume_of() {
 archive() {
   name=$(volume_of "$1" "$2")
   [ -n "$name" ] || { echo "no volume mounted at $2 in $1" >&2; exit 1; }
-  docker run --rm -v "$name:/src:ro" -v "$PWD/$target:/dst" alpine:3.20 tar -czf "/dst/$3" -C /src .
+  docker run --rm --entrypoint tar -v "$name:/src:ro" -v "$PWD/$target:/dst" "$tar_image" -czf "/dst/$3" -C /src .
 }
 
 archive infra-seaweedfs /data seaweedfs.tgz
