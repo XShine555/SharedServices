@@ -15,11 +15,13 @@ set -eu
 
 target=${1:-backups/$(date -u +%Y%m%dT%H%M%SZ)}
 mkdir -p "$target"
+target=$(cd "$target" && pwd)
 umask 077
 
 user=$(docker exec infra-postgres printenv POSTGRES_USER)
-docker exec infra-postgres pg_dumpall -U "$user" | gzip >"$target/postgres.sql.gz"
-[ -s "$target/postgres.sql.gz" ] || { echo "empty postgres dump" >&2; exit 1; }
+# Not a pipe: a failed dump would go unnoticed.
+docker exec infra-postgres pg_dumpall -U "$user" >"$target/postgres.sql"
+gzip "$target/postgres.sql"
 
 # Already on this host, so a backup downloads nothing.
 tar_image=$(docker inspect -f '{{.Config.Image}}' infra-postgres)
@@ -31,7 +33,7 @@ volume_of() {
 archive() {
   name=$(volume_of "$1" "$2")
   [ -n "$name" ] || { echo "no volume mounted at $2 in $1" >&2; exit 1; }
-  docker run --rm --entrypoint tar -v "$name:/src:ro" -v "$PWD/$target:/dst" "$tar_image" -czf "/dst/$3" -C /src .
+  docker run --rm --entrypoint tar -v "$name:/src:ro" -v "$target:/dst" "$tar_image" -czf "/dst/$3" -C /src .
 }
 
 archive infra-seaweedfs /data seaweedfs.tgz
