@@ -11,6 +11,7 @@ name: infra-dev
 # reach them through host.docker.internal. The browser on the host does too
 # as long as the hosts file maps host.docker.internal to 127.0.0.1; if yours
 # maps it to the LAN IP, set DEV_BIND_ADDRESS=0.0.0.0 (see .env.example).
+# That opens the filer, which has no authentication, to the LAN too.
 
 services:
   postgres:

@@ -25,13 +25,29 @@ version may refuse to start on an older one. Zitadel and its login UI share one
 version and change in the same commit. `provision` installs `curl` and `jq` at
 start (`apk`), which needs outbound network on every `up`.
 
-## Known limitation: the SeaweedFS filer
+## Object storage and its two networks
 
-The filer (`8888`) has no authentication: any container on `infra-net` can read
-and write every bucket through it, bypassing the S3 identities. Only run
-trusted containers on `infra-net`. Fixing it changes the data path (a
-path-restricted read-only proxy in front of the filer, or reading through S3)
-and needs testing against a running stack.
+Only SeaweedFS's S3 API (`8333`) asks for credentials. Its filer (`8888`),
+master, volume and gRPC ports do not, so the server (`infra-seaweedfs`) is only
+on a second network, `infra-storage`. On `infra-net` the name `infra-seaweedfs`
+belongs to `infra-s3`, a small nginx that passes the S3 port through and nothing
+else: consumers use `infra-seaweedfs:8333` there.
+
+A consumer that serves files straight from the filer joins `infra-storage` as
+well and calls `http://infra-seaweedfs-filer:8888`. Whoever joins it can read
+and write every bucket, so nothing else does.
+
+In development the filer is also published on `127.0.0.1`, for apps that run
+from the IDE. With Docker Desktop, containers reach that address through
+`host.docker.internal`; with Docker Engine inside WSL they do not.
+
+### Updating a stack from before `infra-storage`
+
+Run the usual `up -d`, then update the consumers that read the filer: until then
+they cannot. It recreates `infra-seaweedfs` on the same volume and adds
+`infra-s3`. To go back, run `docker rm -f infra-s3` before the `up -d` of the
+previous version: otherwise the leftover container keeps answering to
+`infra-seaweedfs`.
 
 ## Layout
 

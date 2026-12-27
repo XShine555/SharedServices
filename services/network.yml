@@ -1,4 +1,10 @@
-# The network every project joins (declared `external: true` by consumers).
+# The networks consumers join (declared `external: true` by them).
 networks:
+  # Every project joins this one.
   infra-net:
     name: infra-net
+  # Object storage without authentication (see seaweedfs.yml): whoever joins it
+  # can read and write every bucket. Only for a container that serves files
+  # straight from the filer.
+  infra-storage:
+    name: infra-storage

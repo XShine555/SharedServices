@@ -2,7 +2,8 @@
 
 ## Requirements
 
-Docker with Compose v2.20 or newer (the stack uses `include` and `extends`).
+Docker with Compose v2.24.4 or newer (the stack uses `include`, `!override` and
+inline `configs`).
 
 ## Development
 
@@ -50,7 +51,8 @@ docker compose --env-file .env.prod -f edge/compose.yml up -d
 ```
 
 Nothing publishes ports except the edge (80 and 443). Consumers join the
-`infra-net` network. See [edge.md](edge.md) for the first certificate.
+`infra-net` network, where storage offers only its S3 API (see
+[operations.md](operations.md#object-storage-and-its-two-networks)). See [edge.md](edge.md) for the first certificate.
 
 ## Resetting
 

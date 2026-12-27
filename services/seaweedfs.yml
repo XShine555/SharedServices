@@ -1,5 +1,6 @@
 # S3-compatible object store. All-in-one: master + volume + filer + S3
-# gateway. The S3 identities are rendered on start from projects/*.env
+# gateway. Only the S3 API authenticates, so the server stays out of infra-net
+# and `s3` is its door there. The S3 identities are rendered on start from projects/*.env
 # (provision/seaweedfs-s3-config.sh): an admin one for this stack, and one per
 # project limited to its own bucket. Each project's own seaweedfs-init creates
 # its bucket.
@@ -10,6 +11,11 @@ services:
       service: defaults
     image: chrislusf/seaweedfs:4.47
     container_name: infra-seaweedfs
+    networks: !override
+      infra-storage:
+        # On infra-net `infra-seaweedfs` is the S3 door, and a container that
+        # joins both networks needs a name that is only the server.
+        aliases: [infra-seaweedfs-filer]
     environment:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY}
       S3_SECRET_KEY: ${S3_SECRET_KEY}
@@ -34,6 +40,48 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # The S3 API on infra-net, under the names the server had there. It passes
+  # one port through as it is (signatures, streaming): besides the filer, the
+  # server's own gRPC port would let anybody add an S3 identity.
+  s3:
+    extends:
+      file: services/_defaults.yml
+      service: defaults
+    image: nginx:1.30.9-alpine
+    container_name: infra-s3
+    user: nginx
+    networks:
+      infra-net:
+        aliases: [infra-seaweedfs, seaweedfs]
+      infra-storage:
+    configs:
+      - source: s3-proxy
+        target: /etc/nginx/nginx.conf
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+configs:
+  s3-proxy:
+    content: |
+      pid /tmp/nginx.pid;
+      error_log stderr warn;
+      events { worker_connections 1024; }
+      stream {
+        # Resolved per connection: the server's address changes when it is recreated.
+        resolver 127.0.0.11 valid=10s;
+        server {
+          listen 8333;
+          set $$server infra-seaweedfs-filer:8333;
+          proxy_pass $$server;
+        }
+      }
 
 volumes:
   seaweedfs_data:

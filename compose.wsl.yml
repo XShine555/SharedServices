@@ -5,6 +5,9 @@
 #
 # Ports are lists, so these entries are added to the loopback ones from compose.dev.yml.
 # 172.17.0.1 is the default bridge gateway (`docker network inspect bridge`).
+#
+# Not the filer (8888): it has no authentication and every container of this computer reaches that
+# address. A container that needs it joins infra-storage.
 services:
   postgres:
     ports: ["172.17.0.1:${POSTGRES_HOST_PORT}:5432"]
@@ -13,7 +16,7 @@ services:
   zitadel-login:
     ports: ["172.17.0.1:${ZITADEL_LOGIN_HOST_PORT}:3000"]
   seaweedfs:
-    ports: ["172.17.0.1:8333:8333", "172.17.0.1:8888:8888"]
+    ports: ["172.17.0.1:8333:8333"]
   rabbitmq:
     ports: ["172.17.0.1:5672:5672"]
   jaeger:

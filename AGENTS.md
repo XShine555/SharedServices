@@ -4,7 +4,7 @@ Base infrastructure that other deployments build on. This file is the policy for
 
 ## Scope
 
-- Owns: the base services (PostgreSQL, Zitadel with its login UI, SeaweedFS, RabbitMQ, Jaeger), the network `infra-net`, the public edge (nginx + certbot), per-project provisioning, env templates, and the docs for them.
+- Owns: the base services (PostgreSQL, Zitadel with its login UI, SeaweedFS, RabbitMQ, Jaeger), the networks `infra-net` and `infra-storage`, the public edge (nginx + certbot), per-project provisioning, env templates, and the docs for them.
 - Contains no business logic. A service only one consumer needs stays with that consumer.
 - Knows nothing about its consumers. Their names, domains, upstreams, vhosts and settings never appear here, not even as examples. They register themselves by dropping a file in `projects/` and `edge/vhosts.d/` (git-ignored apart from templates). Their own repositories keep those files and the docs for them.
 - Does not depend on any consumer. Consumers depend on it, never the other way round.
@@ -54,10 +54,10 @@ docs/              one file per topic; the README only explains what this is and
 
 ### Network and ports
 
-- Containers talk by DNS name. Name them `infra-<service>` / `edge-<service>` and name every network. This stack creates `infra-net`; consumers declare it `external: true`.
+- Containers talk by DNS name. Name them `infra-<service>` / `edge-<service>` and name every network. This stack creates `infra-net` and `infra-storage`; consumers declare them `external: true`.
 - Publish a host port only when needed. In development bind to loopback (`127.0.0.1`, via `DEV_BIND_ADDRESS`). Production publishes only the edge ports 80 and 443.
 - Never expose databases, brokers, internal APIs, or admin tools. Use HTTPS at public boundaries. Never turn off auth or TLS to simplify a deploy.
-- The SeaweedFS filer has no authentication and is reachable by every container on `infra-net`. Only trusted containers join it. Do not hide this: keep it documented until the filer is protected.
+- SeaweedFS authenticates only on its S3 port, so its server stays on `infra-storage` and only `infra-s3` offers that port on `infra-net`. A container joins `infra-storage` only when it serves files straight from the filer, because it can then read and write every bucket. Publish the filer on loopback only.
 
 ### Configuration and secrets
 
