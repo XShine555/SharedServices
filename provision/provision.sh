@@ -18,8 +18,6 @@
 # in the env file and running `up` again rotates it.
 set -eu -o pipefail
 
-apk add --no-cache curl jq >/dev/null
-
 . /provision/lib.sh
 
 # --- Postgres ----------------------------------------------------------------

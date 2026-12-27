@@ -22,8 +22,10 @@ Test a restore before relying on it.
 Images are pinned to the versions that were running when this was reviewed.
 Bump them on purpose and one major at a time: a volume written by a newer
 version may refuse to start on an older one. Zitadel and its login UI share one
-version and change in the same commit. `provision` installs `curl` and `jq` at
-start (`apk`), which needs outbound network on every `up`.
+version and change in the same commit. `provision` runs an image of this
+repository (`provision/Dockerfile`: PostgreSQL plus `curl` and `jq`). `up`
+builds it the first time, which needs outbound network, and not again until its
+tag in `services/provision.yml` changes.
 
 ## Object storage and its two networks
 

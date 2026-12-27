@@ -7,7 +7,8 @@ services:
     extends:
       file: services/_defaults.yml
       service: defaults
-    image: postgres:17.11-alpine
+    build: ./provision
+    image: infra-provision:postgres-17.11
     container_name: infra-provision
     entrypoint: ["/bin/sh", "/provision/provision.sh"]
     environment:
